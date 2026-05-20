@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>梦泉谷 - 雨林寻宝记</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        jungle: {
+                            900: '#0d2818',
+                            800: '#134025',
+                            700: '#1a5632',
+                            600: '#226b3f',
+                        },
+                        parchment: {
+                            100: '#f5e6c8',
+                            200: '#e8d4a8',
+                            300: '#d9c08a',
+                        },
+                        gold: {
+                            400: '#d4af37',
+                            500: '#c9a227',
+                            600: '#b8941f',
+                        }
+                    },
+                    fontFamily: {
+                        adventure: ['Georgia', 'serif'],
+                    },
+                    animation: {
+                        'bounce-in': 'bounceIn 0.8s ease-out',
+                        'stamp': 'stamp 0.6s ease-out',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        bounceIn: {
+                            '0%': { transform: 'scale(0)', opacity: '0' },
+                            '60%': { transform: 'scale(1.15)', opacity: '1' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        stamp: {
+                            '0%': { transform: 'scale(3) rotate(15deg)', opacity: '0' },
+                            '50%': { transform: 'scale(1.2) rotate(-5deg)', opacity: '0.8' },
+                            '100%': { transform: 'scale(1) rotate(0deg)', opacity: '1' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px #d4af37, 0 0 10px #d4af37' },
+                            '100%': { boxShadow: '0 0 20px #d4af37, 0 0 30px #d4af37' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            }
+            .parchment-bg {
+                background-color: #f5e6c8;
+                background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+            }
+            .sticker-shadow {
+                box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.2);
+            }
+            .gold-border {
+                border: 3px solid #d4af37;
+                box-shadow: 0 0 0 2px #8b6914, 0 0 15px rgba(212, 175, 55, 0.5);
+            }
+        }
+    </style>
+</head>
+<body class="bg-jungle-900 min-h-screen font-adventure text-white overflow-x-hidden">
+    <!-- 背景装饰 -->
+    <div class="fixed inset-0 opacity-10 pointer-events-none">
+        <div class="absolute top-10 left-5 text-6xl">🌿</div>
+        <div class="absolute top-20 right-8 text-5xl">🌴</div>
+        <div class="absolute bottom-20 left-10 text-7xl">🌳</div>
+        <div class="absolute bottom-10 right-5 text-6xl">🌿</div>
+    </div>
+
+    <!-- 隐秘重置按钮 (左上角) -->
+    <div id="resetBtn" class="fixed top-2 left-2 text-jungle-700 text-xl opacity-30 z-50">
+        <i class="fa fa-diamond"></i>
+    </div>
+
+    <div class="container mx-auto px-4 py-6 max-w-md">
+        <!-- 标题区域 -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gold-400 text-shadow mb-2">🦕 梦泉谷雨林寻宝记 🦖</h1>
+            <p class="text-parchment-200 text-sm">用手机贴贴恐龙，收集印章，兑换惊喜礼品！</p>
+        </div>
+
+        <!-- 进度展示区域 -->
+        <div class="parchment-bg rounded-xl p-4 mb-6 gold-border">
+            <h2 class="text-jungle-800 text-center font-bold mb-4 text-lg">我的恐龙图鉴</h2>
+            <div id="dinoGrid" class="grid grid-cols-3 gap-3">
+                <!-- 恐龙贴纸将通过JS动态生成 -->
+            </div>
+            <div class="mt-4 text-center">
+                <span id="progressText" class="text-jungle-700 font-bold">已收集: 0/9</span>
+            </div>
+        </div>
+
+        <!-- 当前点位信息区域 -->
+        <div id="currentPoint" class="parchment-bg rounded-xl p-6 mb-6 gold-border text-center min-h-[180px] flex flex-col items-center justify-center">
+            <div id="welcomeMessage">
+                <i class="fa fa-map-o text-5xl text-jungle-600 mb-4"></i>
+                <h3 class="text-jungle-800 text-xl font-bold mb-2">探险开始！</h3>
+                <p class="text-jungle-700">在梦泉谷室内水乐园的雨林里寻找恐龙<br>用手机贴贴来收集印章吧！</p>
+            </div>
+            <div id="pointMessage" class="hidden">
+                <!-- 点位信息将通过JS动态生成 -->
+            </div>
+        </div>
+
+        <!-- 生成战利品按钮 -->
+        <div id="rewardSection" class="hidden text-center mb-8">
+            <button id="generateBtn" class="bg-gold-500 hover:bg-gold-600 text-jungle-900 font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 animate-glow gold-border">
+                🎉 生成我的战利品 🎉
+            </button>
+        </div>
+
+        <!-- 保存提示区域 -->
+        <div id="savePrompt" class="hidden parchment-bg rounded-xl p-6 gold-border text-center mb-6">
+            <h3 class="text-jungle-800 text-2xl font-bold mb-4">🎊 恭喜集齐所有恐龙！🎊</h3>
+            <p class="text-jungle-700 text-lg mb-4">请截图或保存下方图片<br>前往前台出示即可领取礼品<br><span class="font-bold text-gold-600">(100%中奖)</span></p>
+            <div id="generatedImageContainer" class="mt-4 border-4 border-gold-400 rounded-lg overflow-hidden">
+                <!-- 生成的图片将显示在这里 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 用于生成图片的隐藏模板 -->
+    <div id="shareCard" class="hidden">
+        <div class="w-[375px] h-[500px] parchment-bg p-6 text-center relative" style="font-family: Georgia, serif;">
+            <!-- 博物馆LOGO占位 -->
+            <div class="mb-4">
+                <div class="w-20 h-20 mx-auto bg-jungle-700 rounded-full flex items-center justify-center text-white text-3xl">
+                    🦕
+                </div>
+                <h2 class="text-jungle-800 text-xl font-bold mt-2">梦泉谷恐龙水乐园</h2>
+            </div>
+            
+            <!-- 标题 -->
+            <h3 class="text-jungle-900 text-2xl font-bold mb-4">雨林寻宝记</h3>
+            
+            <!-- 恐龙贴纸网格 -->
+            <div id="shareCardGrid" class="grid grid-cols-3 gap-2 mb-4 px-4">
+                <!-- 将通过JS填充 -->
+            </div>
+            
+            <!-- 文案 -->
+            <p class="text-jungle-800 text-lg mb-2">我在梦泉谷雨林集齐了<br>9只史前巨兽，你能找到几只？🦕</p>
+            
+            <!-- 日期 -->
+            <p id="shareDate" class="text-jungle-600 text-sm"></p>
+            
+            <!-- 底部装饰 -->
+            <div class="absolute bottom-4 left-0 right-0 text-center text-jungle-500 text-xs">
+                用手机贴贴恐龙，开启你的雨林探险之旅
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 恐龙数据
+        const dinosaurs = [
+            { id: 1, name: '霸王龙', emoji: '🦖', color: '#e63946' },
+            { id: 2, name: '三角龙', emoji: '🦏', color: '#457b9d' },
+            { id: 3, name: '剑龙', emoji: '🦕', color: '#2a9d8f' },
+            { id: 4, name: '腕龙', emoji: '🦒', color: '#e9c46a' },
+            { id: 5, name: '翼龙', emoji: '🦅', color: '#f4a261' },
+            { id: 6, name: '迅猛龙', emoji: '🦎', color: '#e76f51' },
+            { id: 7, name: '副栉龙', emoji: '🐊', color: '#606c38' },
+            { id: 8, name: '甲龙', emoji: '🐢', color: '#bc6c25' },
+            { id: 9, name: '沧龙', emoji: '🐋', color: '#1d3557' }
+        ];
+
+        // 初始化收集进度
+        let collected = JSON.parse(localStorage.getItem('dinoCollected')) || [];
+        
+        // 重置点击计数器
+        let resetClickCount = 0;
+        let resetClickTimer = null;
+
+        // DOM元素
+        const dinoGrid = document.getElementById('dinoGrid');
+        const progressText = document.getElementById('progressText');
+        const currentPoint = document.getElementById('currentPoint');
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        const pointMessage = document.getElementById('pointMessage');
+        const rewardSection = document.getElementById('rewardSection');
+        const generateBtn = document.getElementById('generateBtn');
+        const savePrompt = document.getElementById('savePrompt');
+        const generatedImageContainer = document.getElementById('generatedImageContainer');
+        const shareCard = document.getElementById('shareCard');
+        const shareCardGrid = document.getElementById('shareCardGrid');
+        const shareDate = document.getElementById('shareDate');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 初始化页面
+        function init() {
+            renderDinoGrid();
+            updateProgress();
+            checkCurrentPoint();
+            setupResetButton();
+        }
+
+        // 渲染恐龙网格
+        function renderDinoGrid() {
+            dinoGrid.innerHTML = '';
+            
+            dinosaurs.forEach(dino => {
+                const isCollected = collected.includes(dino.id);
+                const dinoElement = document.createElement('div');
+                dinoElement.className = `aspect-square rounded-lg flex flex-col items-center justify-center p-2 transition-all duration-300 ${
+                    isCollected 
+                        ? 'sticker-shadow animate-bounce-in' 
+                        : 'bg-gray-300 bg-opacity-50'
+                }`;
+                
+                if (isCollected) {
+                    dinoElement.style.backgroundColor = dino.color + '33';
+                    dinoElement.style.border = `2px solid ${dino.color}`;
+                    dinoElement.innerHTML = `
+                        <span class="text-3xl mb-1">${dino.emoji}</span>
+                        <span class="text-xs font-bold text-jungle-800">${dino.name}</span>
+                    `;
+                } else {
+                    dinoElement.innerHTML = `
+                        <span class="text-3xl mb-1 opacity-30">${dino.emoji}</span>
+                        <span class="text-xs text-gray-500">???</span>
+                    `;
+                }
+                
+                dinoGrid.appendChild(dinoElement);
+            });
+        }
+
+        // 更新进度文本
+        function updateProgress() {
+            progressText.textContent = `已收集: ${collected.length}/9`;
+            
+            // 检查是否集齐所有
+            if (collected.length === 9) {
+                rewardSection.classList.remove('hidden');
+            }
+        }
+
+        // 检查当前点位
+        function checkCurrentPoint() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const pointId = parseInt(urlParams.get('p'));
+            
+            if (pointId && pointId >= 1 && pointId <= 9) {
+                const dino = dinosaurs.find(d => d.id === pointId);
+                
+                if (collected.includes(pointId)) {
+                    // 已经收集过
+                    showPointMessage(dino, true);
+                } else {
+                    // 新收集
+                    collected.push(pointId);
+                    localStorage.setItem('dinoCollected', JSON.stringify(collected));
+                    renderDinoGrid();
+                    updateProgress();
+                    showPointMessage(dino, false);
+                }
+            }
+        }
+
+        // 显示点位信息
+        function showPointMessage(dino, alreadyCollected) {
+            welcomeMessage.classList.add('hidden');
+            pointMessage.classList.remove('hidden');
+            
+            if (alreadyCollected) {
+                pointMessage.innerHTML = `
+                    <i class="fa fa-check-circle text-5xl text-green-600 mb-4"></i>
+                    <h3 class="text-jungle-800 text-xl font-bold mb-2">你已经来过啦！</h3>
+                    <p class="text-jungle-700">${dino.name}印章已经在你的图鉴里了<br>继续寻找其他恐龙吧！</p>
+                `;
+            } else {
+                pointMessage.innerHTML = `
+                    <span class="text-6xl mb-4 animate-stamp">${dino.emoji}</span>
+                    <h3 class="text-jungle-800 text-xl font-bold mb-2">太棒了！</h3>
+                    <p class="text-jungle-700">你发现了<span class="font-bold" style="color: ${dino.color}">${dino.name}</span>印章！<br>它已经被添加到你的图鉴中</p>
+                `;
+            }
+        }
+
+        // 生成战利品图片
+        generateBtn.addEventListener('click', async function() {
+            // 填充分享卡片
+            shareCardGrid.innerHTML = '';
+            dinosaurs.forEach(dino => {
+                const dinoElement = document.createElement('div');
+                dinoElement.className = 'aspect-square rounded-lg flex flex-col items-center justify-center p-1 sticker-shadow';
+                dinoElement.style.backgroundColor = dino.color + '33';
+                dinoElement.style.border = `2px solid ${dino.color}`;
+                dinoElement.innerHTML = `
+                    <span class="text-2xl mb-0.5">${dino.emoji}</span>
+                    <span class="text-xs font-bold text-jungle-800">${dino.name}</span>
+                `;
+                shareCardGrid.appendChild(dinoElement);
+            });
+            
+            // 设置日期
+            const today = new Date();
+            shareDate.textContent = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+            
+            // 生成图片
+            try {
+                const canvas = await html2canvas(shareCard, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#f5e6c8'
+                });
+                
+                const imageData = canvas.toDataURL('image/png');
+                
+                // 显示生成的图片
+                generatedImageContainer.innerHTML = `<img src="${imageData}" alt="我的战利品" class="w-full">`;
+                savePrompt.classList.remove('hidden');
+                
+                // 自动下载
+                const link = document.createElement('a');
+                link.download = '梦泉谷雨林寻宝战利品.png';
+                link.href = imageData;
+                link.click();
+                
+                // 滚动到提示区域
+                savePrompt.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                alert('图片生成失败，请重试');
+                console.error('html2canvas error:', error);
+            }
+        });
+
+        // 设置重置按钮
+        function setupResetButton() {
+            resetBtn.addEventListener('click', function() {
+                resetClickCount++;
+                
+                clearTimeout(resetClickTimer);
+                resetClickTimer = setTimeout(() => {
+                    resetClickCount = 0;
+                }, 3000);
+                
+                if (resetClickCount === 5) {
+                    if (confirm('确定要重置所有收集进度吗？')) {
+                        localStorage.removeItem('dinoCollected');
+                        collected = [];
+                        renderDinoGrid();
+                        updateProgress();
+                        welcomeMessage.classList.remove('hidden');
+                        pointMessage.classList.add('hidden');
+                        rewardSection.classList.add('hidden');
+                        savePrompt.classList.add('hidden');
+                        alert('进度已重置！');
+                    }
+                    resetClickCount = 0;
+                }
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
